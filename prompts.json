@@ -1,0 +1,98 @@
+[
+  {
+    "id": "instruction_table",
+    "category": "instruction_following",
+    "difficulty": "easy",
+    "prompt": "Convert these notes into a Markdown table with exactly four columns named Item, Owner, Due, and Risk: API schema—Mina—Tuesday—medium; load test—Jon—Friday—high; release notes—Ava—Thursday—low. Sort rows by risk from high to low, use ISO weekday names, and add exactly one sentence below the table identifying the most urgent item. Do not add a heading."
+  },
+  {
+    "id": "quant_break_even",
+    "category": "mathematics",
+    "difficulty": "medium",
+    "prompt": "A small manufacturer can keep its current process with fixed monthly cost CHF 8,400 and variable cost CHF 17.60 per unit, or lease an automated line with fixed monthly cost CHF 19,650 and variable cost CHF 9.10 per unit. The automated line also requires a one-time CHF 27,000 setup cost amortized evenly over 18 months. Derive the monthly break-even volume, state which option is cheaper at 1,000 and 2,000 units, and show all formulas and calculations. Round only the final volume up to a whole unit and money to cents."
+  },
+  {
+    "id": "logic_schedule",
+    "category": "logical_reasoning",
+    "difficulty": "hard",
+    "prompt": "Five workshops—A, B, C, D, E—must be assigned one per slot from Monday through Friday. Constraints: A is earlier than C; B is not Monday or Friday; D is immediately after B; E is earlier than B; and C is not Friday. Determine the unique schedule if one exists. If the constraints are insufficient, enumerate every valid schedule instead. Explain a systematic elimination method and verify each returned schedule against every constraint."
+  },
+  {
+    "id": "python_interval_merge",
+    "category": "coding",
+    "difficulty": "medium",
+    "prompt": "Implement merge_intervals(intervals) in Python 3. It receives an iterable of integer pairs, accepts reversed endpoints such as (8, 3), merges overlapping intervals and intervals that touch at an endpoint, returns sorted tuples, and must not mutate the input. Reject malformed entries with a clear ValueError. Include type hints, a docstring, complexity analysis, and at least six assert-based tests covering empty input, nesting, reversed endpoints, touching, negatives, and malformed input."
+  },
+  {
+    "id": "debug_async_cache",
+    "category": "debugging",
+    "difficulty": "hard",
+    "prompt": "Diagnose and repair this Python async cache. Under concurrent calls, the expensive loader should execute at most once per key, exceptions must not be cached, and callers for different keys should run concurrently:\n\nclass Cache:\n    def __init__(self):\n        self.data = {}\n        self.lock = asyncio.Lock()\n\n    async def get(self, key, loader):\n        if key in self.data:\n            return self.data[key]\n        value = await loader(key)\n        async with self.lock:\n            self.data[key] = value\n        return value\n\nExplain the race precisely, provide a complete corrected implementation, discuss cancellation behavior, and give a compact asyncio test that proves same-key deduplication and different-key concurrency."
+  },
+  {
+    "id": "sql_retention",
+    "category": "data_engineering",
+    "difficulty": "expert",
+    "prompt": "Using PostgreSQL, write one query for weekly cohort retention from tables users(user_id, created_at timestamptz) and events(user_id, occurred_at timestamptz, event_name text). Cohort week is the UTC week of signup. An active week requires at least one event_name = 'session'. Return cohort_week, week_number (0 through 8), cohort_size, active_users, and retention_rate, including zero-activity weeks. Prevent pre-signup events from counting and explain timezone handling, the generated series, deduplication, and likely indexes. State how you handle users whose signup occurs near a week boundary."
+  },
+  {
+    "id": "systems_queue",
+    "category": "systems_design",
+    "difficulty": "expert",
+    "prompt": "Design a multi-tenant webhook delivery service handling a sustained 20,000 events/second, bursts of 100,000/second for five minutes, payloads up to 256 KiB, per-destination ordering, retries for 72 hours, and at-least-once delivery. One noisy tenant must not starve others. Provide: an architecture and data flow; partitioning keys and their ordering tradeoffs; backpressure and admission control; retry scheduling with jitter; idempotency guidance; capacity estimates for the five-minute burst and 72-hour worst-case retention; observability and SLOs; and a failure-mode table. Explicitly identify assumptions and the hardest consistency limitation."
+  },
+  {
+    "id": "science_experiment",
+    "category": "scientific_reasoning",
+    "difficulty": "hard",
+    "prompt": "A team claims a new coating reduces solar-panel operating temperature and increases output. Design a field experiment that can distinguish the coating effect from panel-to-panel variation, changing irradiance, wind, ambient temperature, sensor drift, and soiling. Specify hypotheses, randomization or crossover design, controls, measurements and sampling rate, calibration, sample-size/power approach, statistical model, exclusion rules decided in advance, and criteria for practical as well as statistical significance. Explain at least three ways the experiment could still mislead."
+  },
+  {
+    "id": "data_analysis",
+    "category": "data_analysis",
+    "difficulty": "medium",
+    "prompt": "A service reports the following weekly figures:\nWeek | Requests | Errors | p95 latency ms\n1 | 120000 | 960 | 180\n2 | 150000 | 1050 | 190\n3 | 210000 | 2520 | 260\n4 | 260000 | 2860 | 245\nCalculate each weekly error rate, the aggregate error rate using the correct weighting, and changes in p95 latency. Identify which observations support or weaken a load-related degradation hypothesis. Do not average the weekly percentages or p95 values as if they were additive. Give two additional measurements needed before making a causal claim."
+  },
+  {
+    "id": "security_review",
+    "category": "security",
+    "difficulty": "expert",
+    "prompt": "Review this design: a document-preview endpoint accepts a URL, fetches it from the application server, follows up to five redirects, detects file type from the extension, stores the result under /tmp using the original filename, and invokes a converter process with that path. Authenticated users may call it. Produce a threat model covering trust boundaries and abuse cases, rank the five highest risks by severity and likelihood, and propose concrete mitigations for SSRF (including DNS rebinding and alternate IP notation), redirect validation, download limits, file-type verification, safe temporary files, converter sandboxing, and audit logging. Include residual risks; do not claim that authentication alone makes the endpoint safe."
+  },
+  {
+    "id": "summarize_incident",
+    "category": "summarization",
+    "difficulty": "medium",
+    "prompt": "Read the incident notes and produce exactly three sections titled Impact, Timeline, and Actions. Impact must be at most 45 words. Timeline must contain UTC times in chronological order. Actions must distinguish completed from planned work and must not invent owners. Notes: 14:07 alert for elevated checkout failures; 14:11 on-call found database connections exhausted; customers in EU-West saw 18% checkout failures while browsing was unaffected; 14:18 traffic shifted to EU-Central, reducing failures to 3%; 14:26 a leaked connection introduced in release 842 was identified; 14:34 release 841 restored and error rate returned to baseline; 15:10 connection metrics dashboard added; follow-ups are a load test and automated rollback threshold."
+  },
+  {
+    "id": "multilingual_policy",
+    "category": "multilingual",
+    "difficulty": "hard",
+    "prompt": "Write a concise customer notice in German and French about a planned maintenance window on 18 September from 22:30 to 23:15 CEST. State that login may be unavailable for up to ten minutes, existing sessions should continue, no action is required, and support remains reachable. Use natural formal language rather than word-for-word translation. Then add a short English note explaining two localization choices, including how you rendered the time zone. Keep each customer-facing version under 90 words."
+  },
+  {
+    "id": "planning_decision",
+    "category": "decision_making",
+    "difficulty": "hard",
+    "prompt": "A team has 10 engineer-weeks for the next cycle. Candidate work: A security patch costs 2 and reduces a high-impact risk; B database migration costs 5 and must finish before D; C onboarding redesign costs 4 and is expected to improve activation; D analytics feature costs 3; E reliability work costs 3 and cuts expected downtime by 40%. At least 3 engineer-weeks must go to reliability or security, and partially completed items provide no value. Propose a portfolio, show constraint arithmetic, explain opportunity costs, and test how the choice changes if the migration actually costs 7. Do not invent precise monetary returns."
+  },
+  {
+    "id": "algorithm_stream",
+    "category": "algorithms",
+    "difficulty": "expert",
+    "prompt": "You receive an unbounded stream of (timestamp, user_id) events in nondecreasing timestamp order. Design an algorithm that reports, after every event, the exact number of distinct users seen in the trailing 15 minutes. Multiple events can share a timestamp and a user can appear many times. Give pseudocode, define boundary semantics at exactly 15 minutes, prove correctness using invariants, analyze amortized time and memory in terms of events and active users, and walk through: (0,A), (1,B), (5,A), (900,C), (901,B). Explain why a simple set is insufficient."
+  },
+  {
+    "id": "probability_bayes",
+    "category": "mathematics",
+    "difficulty": "hard",
+    "prompt": "A factory has lines A, B, and C producing 50%, 30%, and 20% of units. Their defect rates are 1%, 2%, and 4%. An inspection flags a defective unit with 95% sensitivity and flags a good unit 3% of the time. For a randomly selected unit that is flagged, compute: the probability it is truly defective; the posterior probability it came from each line; and the probability it is defective given both that it was flagged and came from C. Show the probability tree or equivalent equations and perform a sanity check."
+  },
+  {
+    "id": "api_evolution",
+    "category": "software_architecture",
+    "difficulty": "expert",
+    "prompt": "An existing public REST endpoint returns orders with amount as a floating-point number and status values pending, paid, or cancelled. A new ledger requires decimal-safe amounts, an additional partially_refunded status, and pagination, but 40 external clients cannot upgrade together. Propose a backward-compatible migration plan covering schema/version strategy, representation of money, pagination semantics under concurrent inserts, capability discovery, deprecation telemetry, contract tests, rollout and rollback, and a final removal policy. Include example old and new responses and identify which compatibility promises cannot be maintained indefinitely."
+  }
+]
