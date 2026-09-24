@@ -1,104 +1,76 @@
-# Local-model speed and quality benchmark
+# llm-bench
 
-This benchmark runs local language models through Ollama, performs a warm-up, measures generated-token throughput, and can ask Gemini to rate each answer. The Gemini API key is read from the environment and is never saved in the results.
+`llm-bench` measures local Ollama models, optionally rates answers with Gemini, and creates
+portable offline HTML reports. Execution records raw facts; reporting derives summaries.
 
-## Install
+## Installation
 
-Install Ollama and pull the models you want to benchmark:
-
-```bash
-ollama pull phi4-mini:3.8b
-ollama pull llama3.2:3b
-ollama pull deepseek-r1:1.5b
-ollama pull qwen2.5-coder:1.5b
-ollama pull qwen3.5:4b-q4_K_M
-ollama pull qwen3.5:2b-q4_K_M
-ollama pull qwen3:0.6b
-ollama pull qwen3:4b
-ollama pull qwen3:1.7b
-python3 -m pip install -r requirements.txt  # only needed for Gemini ratings
-```
-
-## Speed-only benchmark
+Python 3.11+ and Ollama are required.
 
 ```bash
-python3 benchmark.py --warmup 1 --repetitions 3
+python -m pip install .
+python -m pip install '.[gemini]'  # optional Gemini ratings
+python -m pip install '.[dev]'     # pytest and Ruff
 ```
 
-With no `--model` arguments, the benchmark runs all nine models listed above. Pass one or more `--model` arguments to run a subset or a custom model. Each tag is passed directly to `ollama run`, so no model paths are needed. Ollama manages model loading, quantization, and GPU/CPU placement.
+## Commands
 
-Each `ollama run` invocation is stateless, so conversational context is never reused between samples. By default the runner also calls `ollama stop` after every eight measured generations, releasing the resident runner and its KV/runtime allocations, and always unloads after an error or at the end of a model. Set `--reset-every N` to change the cadence or `--reset-every 0` to retain the model until its benchmark finishes. Resets are recorded in the report; the first sample afterward includes loading in `wall_seconds`, while token evaluation rate remains separate.
-
-A failed Ollama generation is retried twice by default, unloading the model between attempts. After retries are exhausted, that warm-up or sample is recorded in `errors`, skipped, and the rest of the benchmark continues. Change this with `--retries N`; `--retries 0` skips immediately after the first failure.
-
-The default `prompts.json` suite contains 16 longer tasks across instruction following, mathematics, logic, coding, debugging, data engineering, systems design, scientific reasoning, data analysis, security, summarization, multilingual writing, decision making, algorithms, and software architecture. Prompts are labeled `easy`, `medium`, `hard`, or `expert`; these labels are copied into every sample and used for per-category and per-difficulty summaries. Because this suite is substantially longer than the original three prompts, use `--repetitions 1` for a quick comparison.
-
-Select models with repeatable `--model` flags and difficulty levels with repeatable `--difficulty` flags. For example, this runs only hard and expert prompts against three models:
+Run the default model suite or select models and difficulty levels:
 
 ```bash
-python3 benchmark.py \
-  --model qwen3.5:4b-q4_K_M \
-  --model phi4-mini:3.8b \
-  --model llama3.2:3b \
-  --difficulty hard \
-  --difficulty expert \
-  --repetitions 1
+llm-bench run --model qwen3:4b --model llama3.2:3b --repetitions 1
+llm-bench run --difficulty hard --difficulty expert --gemini
 ```
 
-Omitting `--model` selects all default models; omitting `--difficulty` selects all levels.
+Results default to timestamped JSON files under `reports/`. Useful controls include
+`--prompts`, `--output`, `--warmup`, `--repetitions`, `--retries`, and `--reset-every`.
+Set `--reset-every 0` to disable periodic model unloads.
 
-## Add free-tier Gemini ratings
-
-Create a key in Google AI Studio and set it only in the current shell:
+Add or replace ratings in an existing result:
 
 ```bash
-export GEMINI_API_KEY='your-key-here'
-
-python3 benchmark.py \
-  --gemini \
-  --gemini-delay 4
+export GEMINI_API_KEY='your-key'
+llm-bench rate reports/benchmark-20260925-120000.json
+llm-bench rate result.json --in-place --gemini-delay 4
 ```
 
-The default judge is `gemini-3.5-flash-lite`. Use `--gemini-model MODEL` if a different free-tier model is available to your account. Free-tier quotas vary by project; `--gemini-delay` helps avoid request-rate limits. Rating failures are stored in the JSON without discarding local speed results.
+The default is `<stem>-rated.json`; `--in-place` explicitly replaces the input. Embedded
+prompt text is preferred, with `--prompts` available for older files. The API key is read
+from `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `--gemini-key-file` and is never stored.
 
-If Gemini rating failed but the local benchmark completed, rerun only the ratings:
+Create an HTML report beside the result, or choose its path:
 
 ```bash
-python3 benchmark.py --rerate benchmark_results.json --gemini-delay 4
+llm-bench report result.json
+llm-bench report result.json -o comparison.html
 ```
 
-This reads the key from `GEMINI_API_KEY`, then `GOOGLE_API_KEY`, and otherwise from `/etc/apikeys/geminikey.txt`. Override the file with `--gemini-key-file PATH`. The key is never written to the results. Existing ratings are replaced, summaries are recalculated, and the file is saved after every request so completed ratings survive an interruption.
+The report is one self-contained file with no CDN dependency. It includes run and host
+metadata, leaderboard and score policy, performance and quality comparisons, breakdowns,
+filterable samples, raw answers and Ollama metrics, telemetry, resets, and errors.
 
-## Output and measurement
+## Schema and scoring
 
-Results default to `benchmark_results.json` and contain:
+Schema version 5 stores raw configuration, embedded prompts, warm-ups, samples, resets,
+errors, system snapshots, and model metadata. Derived summaries stay out of new benchmark
+data and are calculated when reporting. The loader also accepts schema-v4 reports, legacy
+summary-only JSON, and the last complete JSON value in a mixed log. Valid interrupted
+checkpoints remain reportable; unavailable historical fields are identified clearly.
 
-- every generated answer and its prompt ID;
-- the full prompt suite (including text, category, difficulty, character count, and SHA-256);
-- every warm-up and measured answer with UTC/monotonic timestamps;
-- input/output token counts, prompt/evaluation throughput, and wall-clock duration;
-- Ollama's total, model-load, prompt-evaluation, and generation durations in nanoseconds;
-- the original raw verbose metrics so future parsers can recover fields not yet known;
-- before/after load averages, memory, child-process resource usage, temperatures, and CPU frequencies where the OS exposes them;
-- OS, CPU, Python, Ollama, and full per-model metadata;
-- Gemini subscores, explanations, request usage metadata, request latency, and failures;
-- distributions (mean, median, min, max, standard deviation, p05, and p95) per model, category, difficulty, and prompt.
+With ratings, the composite is 40% speed, 40% quality, 10% consistency, and 10% coverage.
+Without ratings it is 70% speed, 15% consistency, and 15% coverage. Speed is relative to
+the fastest model, consistency is `1 - stdev / mean` (clamped), and coverage is relative
+to the largest model sample count.
 
-Throughput and token counts come from `ollama run --verbose`. The separate wall-clock duration includes command and model-loading overhead; the `seconds` and `tokens_per_second` values describe Ollama's token evaluation. The JSON is atomically checkpointed after every warm-up and measured sample, starts with `status: "running"`, and is marked `completed`, `failed`, or `interrupted`, so a long run retains all finished work if it stops early. System counters are snapshots rather than high-frequency traces, keeping measurement overhead small.
+Custom prompt files contain a non-empty JSON list. Each item requires `prompt`; `id`,
+`category`, and `difficulty` are supported. Difficulty may be `easy`, `medium`, `hard`, or
+`expert`; absent category and difficulty become `uncategorized` and `unspecified`.
 
-For fair comparisons, keep prompts, Ollama model settings, power mode, clocks, and thermal conditions fixed. On the Jetson, adequate cooling and `tegrastats` in another terminal help identify thermal throttling.
+## Architecture
 
-Useful options:
+- `llm_bench.benchmarking`: validation, Ollama parsing, telemetry, rating, and orchestration.
+- `llm_bench.reporting`: compatibility loading, aggregation/scoring, and HTML rendering.
+- `llm_bench.models`: schema constants and atomic JSON persistence.
+- `llm_bench.cli`: argument parsing and service invocation.
 
-```text
---output another-result-file.json
---model qwen3:4b
---model qwen3.5:2b-q4_K_M --model phi4-mini:3.8b
---difficulty medium
---difficulty hard --difficulty expert
---prompts custom-prompts.json
---reset-every 8
---retries 2
-```
-
-Custom prompt files use objects with `id`, `category`, `difficulty`, and `prompt` fields. Difficulty must be `easy`, `medium`, `hard`, or `expert`; category is a free-form non-empty string. For compatibility, missing category and difficulty fields are recorded as `uncategorized` and `unspecified`.
+Run contributor checks with `pytest` and `ruff check .`.
